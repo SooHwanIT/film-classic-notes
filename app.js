@@ -2184,14 +2184,14 @@
     st.addEventListener("pointerdown", e => { p0 = { x: e.clientX, y: e.clientY }; });
     st.addEventListener("pointerup", e => {
       if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null; wakeUi();
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? 1 : -1); return; }
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { pvGo(dx < 0 ? 1 : -1); return; }
       if (Math.abs(dx) > 12 || Math.abs(dy) > 12) return;
       const fx = e.clientX / window.innerWidth;
-      if (fx < .3) go(-1); else if (fx > .7) go(1); else pause(!PV.paused);
+      if (fx < .3) pvGo(-1); else if (fx > .7) pvGo(1); else pause(!PV.paused);
     });
     el.addEventListener("pointermove", wakeUi);
-    $("#pvprev").onclick = () => go(-1);
-    $("#pvnext").onclick = () => go(1);
+    $("#pvprev").onclick = () => pvGo(-1);
+    $("#pvnext").onclick = () => pvGo(1);
     $("#pvpp").onclick = () => pause(!PV.paused);
     $("#pvx").onclick = () => playStop();
     $("#pvfs").onclick = () => { if (fsEl()) fsExit(); else { fsEnter(); PV.fs = true; } };
@@ -2199,8 +2199,8 @@
     $("#pvsec").onclick = () => { const L = [5, 8, 12, 20], k = L.indexOf(PLAY.sec); PLAY.sec = L[(k + 1) % L.length]; LS.set("play", PLAY); $("#pvsec").textContent = `⏱ ${PLAY.sec}초`; toast(`${PLAY.sec}초마다 넘어가요`); arm(); };
     keyH = (e, typing) => {
       if (typing || !PV) return false;
-      if (e.key === "ArrowRight" || e.key === "PageDown") { go(1); return true; }
-      if (e.key === "ArrowLeft" || e.key === "PageUp") { go(-1); return true; }
+      if (e.key === "ArrowRight" || e.key === "PageDown") { pvGo(1); return true; }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { pvGo(-1); return true; }
       if (e.key === " ") { pause(!PV.paused); return true; }
       if (e.key === "Escape") { playStop(); return true; }
       if (e.code === "KeyM") { setMusic(!PLAY.music); return true; }
@@ -2227,15 +2227,15 @@
     const s = PV.deck[PV.i], ms = slideSec(s) * 1000;
     PV.left = ms; PV.t0 = performance.now();
     $("#pvbar").innerHTML = `<i style="animation-duration:${ms}ms"></i>`;
-    if (!PV.paused) PV.timer = setTimeout(() => go(1), ms);
+    if (!PV.paused) PV.timer = setTimeout(() => pvGo(1), ms);
   }
-  function go(d) { if (!PV) return; show(PV.i + d, d); }
+  function pvGo(d) { if (!PV) return; show(PV.i + d, d); }
   function pause(on) {
     if (!PV) return;
     PV.paused = on; PV.el.classList.toggle("paused", on);
     $("#pvpp").textContent = on ? "▶" : "⏸"; $("#pvpp").setAttribute("aria-label", on ? "다시 재생" : "멈춤");
     if (on) { clearTimeout(PV.timer); PV.left -= performance.now() - PV.t0; if (AP.cur && !AP.paused) { AP.toggle(); PV.apPaused = true; } toast("멈췄어요 · 가운데를 누르면 다시 넘어가요"); }
-    else { PV.t0 = performance.now(); PV.timer = setTimeout(() => go(1), Math.max(300, PV.left)); PV.apPaused = false; music(PV.deck[PV.i]); }
+    else { PV.t0 = performance.now(); PV.timer = setTimeout(() => pvGo(1), Math.max(300, PV.left)); PV.apPaused = false; music(PV.deck[PV.i]); }
     wakeUi();
   }
   /* 음악: 작곡가 카드부터 그 작곡가의 필수곡이 흐르고, 노래 카드마다 그 곡으로 바뀜 (음원 없는 사람은 조용히) */
@@ -2266,7 +2266,7 @@
   async function wakeOn() { try { if (PV && "wakeLock" in navigator) { PV.wake = await navigator.wakeLock.request("screen"); } } catch (e) { /* 지원 안 함 */ } }
   document.addEventListener("visibilitychange", () => {
     if (!PV) return;
-    if (document.visibilityState === "visible") { wakeOn(); if (!PV.paused) { clearTimeout(PV.timer); PV.t0 = performance.now(); PV.timer = setTimeout(() => go(1), Math.max(300, PV.left)); } }
+    if (document.visibilityState === "visible") { wakeOn(); if (!PV.paused) { clearTimeout(PV.timer); PV.t0 = performance.now(); PV.timer = setTimeout(() => pvGo(1), Math.max(300, PV.left)); } }
     else if (!PV.paused) { clearTimeout(PV.timer); PV.left -= performance.now() - PV.t0; }
   });
   function playStop(fromRoute) {
