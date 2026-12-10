@@ -133,7 +133,7 @@
 
   /* ───────── 탭 · 이동 ───────── */
   const TABS = [
-    ["home", "홈", "#ffd86b", "🏠"], ["eras", "시대 노트", "#ffbf8a", "📜"], ["composers", "음악가 노트", "#ffa3bd", "🎻"], ["map", "음악가 맵", "#f8ade0", "🗺️"],
+    ["home", "홈", "#ffd86b", "🏠"], ["review", "Review 따라가기", "#b8c4ff", "📋"], ["eras", "시대 노트", "#ffbf8a", "📜"], ["composers", "음악가 노트", "#ffa3bd", "🎻"], ["map", "음악가 맵", "#f8ade0", "🗺️"],
     ["nations", "나라·출생순", "#dcb8ff", "🌍"], ["keywords", "키워드 일람", "#bcc6ff", "🔑"], ["compare", "비교·함정", "#a3d8ff", "⚖️"],
     ["eta", "에타 기출", "#94e2d5", "💬"], ["quiz", "문제 풀기", "#abe5a3", "✏️"], ["flash", "플래시카드", "#dcee93", "🃏"], ["play", "자동 카드", "#c9b6ff", "▶"], ["essay", "서술형(참고)", "#ffcfae", "🖋️"]
   ];
@@ -229,6 +229,7 @@
       <section class="sticky"><h2>📌 시험 범위</h2><ul>${EXAM.range.map(r => `<li>${fmt(r)}</li>`).join("")}</ul><p class="warn">⚠ ${fmt(EXAM.warn)}</p></section>
     </div>
     <section class="card"><h2>🚀 바로 시작</h2><div class="quick" style="margin:0">
+      ${qbtn("review", "📋 Review 따라가기", "교수님 Review PPT 순서대로 · 시대 구분 → 특징 → 음악가 · 확인 문제")}
       ${qbtn("play", "▶ 자동 넘김 카드", "태블릿에 틀어 놓기 · 나라별 · 태어난 순 · 노래와 함께")}
       ${qbtn("quiz/song", "🎬 필수 23곡 → 작곡가", "곡·영화 보고 작곡가 고르기 · 유튜브로 듣기")}
       ${qbtn("quiz/song/listen", "🎧 필수곡 듣고 맞히기", "음원을 듣고 곡·작곡가 고르기 · 이어 듣기")}
@@ -1214,13 +1215,15 @@
   R.quiz = (p, sub, extra) => {
     const resume = sub === "resume" && S.sess && S.sess.ids;
     const compQ = sub === "comp" && COMP[extra];
-    const mode = resume || compQ ? "" : MODES.some(m => m[0] === sub) ? sub : "ox";
+    const revQ = sub === "rev" && extra ? String(extra).split(".") : null;
+    const mode = resume || compQ || revQ ? "" : MODES.some(m => m[0] === sub) ? sub : "ox";
     const wn = Object.keys(S.wrong).length;
     p.innerHTML = `${pagehead("문제 풀기", `에타 기출 + 강의자료 기반 예상 문제(강조 글씨 문제 포함) 총 ${Q.ox.length + Q.short.length + Q.multi.length + Q.order.length}개 · 푼 기록은 자동 저장`)}
     <div class="modetabs">${MODES.map(([m, l]) => `<a class="mtab ${m === mode ? "on" : ""}" href="#quiz/${m}">${l}${Q[m] ? ` <small>${Q[m].length}</small>` : m === "wrong" && wn ? ` <small>${wn}</small>` : m === "bm" ? ` <small data-bmcount>${bmCount() || ""}</small>` : ""}</a>`).join("")}</div>
     <div id="qarea"></div>`;
     const area = $("#qarea");
     if (resume) { const sv = S.sess; runSession(area, sv.ids.map(QBYID).filter(Boolean), sv.title, sv); }
+    else if (revQ) { const st = RV_STEPS.find(s => s.id === revQ[0]); let its = st ? shuffle(rvItems(st.id)) : []; if (+revQ[1]) its = its.slice(0, +revQ[1]); if (its.length) runSession(area, its, `Review ${st.t} 문제`); else area.innerHTML = `<div class="card"><p>이 부분 문제가 아직 없어요.</p><a class="btn" href="#review">← Review 따라가기</a></div>`; }
     else if (compQ) { const c = COMP[extra], its = shuffle(compItems(c)); if (its.length) runSession(area, its, `${c.n} 문제`); else area.innerHTML = `<div class="card"><p>${esc(c.n)}에 대한 문제가 아직 없어요.</p><a class="btn" href="#composers/${c.id}">← ${esc(c.n)} 카드로</a></div>`; }
     else if (mode === "order") setupOrder(area);
     else if (mode === "song") setupSong(area, null, extra);
@@ -1926,6 +1929,179 @@
     bindBackup(area);
     $("#rst").onclick = () => { if (confirm("푼 기록, 오답노트, 통계, 모의고사 기록, 풀이 기록을 모두 지울까요?")) { S.done = {}; S.wrong = {}; S.tstat = {}; S.hist = []; S.logs = []; S.days = {}; S.sess = null; S.mocksv = null; ["done", "wrong", "tstat", "hist", "logs", "days", "sess", "mocksv"].forEach(save); route(); } };
   }
+
+  /* ═════════ Review 따라가기 (14주차 Review PPT 순서 그대로) ═════════ */
+  const RV_STEPS = [
+    { id: "eras", t: "시대 구분", slide: "1. 클래식음악의 시대적 구분" },
+    { id: "feat", t: "시대별 특징", slide: "1. 클래식음악의 시대적 구분 — 시대별 특징" },
+    { id: "film", t: "주차별 시대", slide: "2. 영화 — 몇 주차에 어느 시대를 배웠나" },
+    { id: "bar", t: "중세 · 바로크", slide: "3. 음악 — 중세음악 · 바로크음악", c: ["pachelbel", "vivaldi", "handel", "bach"] },
+    { id: "cla", t: "고전주의", slide: "3. 음악 — 고전주의음악", c: ["haydn", "mozart", "beethoven"] },
+    { id: "rom1", t: "낭만주의 1", slide: "3. 음악 — 낭만주의음악 1", c: ["rossini", "schubert", "bellini", "berlioz", "mendelssohn", "chopin", "schumann", "liszt"] },
+    { id: "rom2", t: "낭만주의 2", slide: "3. 음악 — 낭만주의음악 2", c: ["verdi", "wagner", "strauss2", "brahms", "tchaikovsky", "dvorak", "elgar", "puccini"] },
+    { id: "post", t: "포스트낭만", slide: "3. 음악 — 포스트낭만주의음악", c: ["debussy", "rstrauss", "shostakovich"] },
+    { id: "end", t: "마무리 확인", slide: "Review에 나온 음악가 26명 한 장 정리" }
+  ];
+  const RV_TL = [["고대", "", "#9aa1ad"], ["중세", "476~1453", ERA.medieval.color], ["르네상스", "15C 후반~1600", ERA.renaissance.color], ["바로크", "1600~1750", ERA.baroque.color], ["고전주의", "1750~1827", ERA.classical.color], ["낭만주의", "19C", ERA.romantic.color], ["포스트낭만주의", "20C~", ERA.post.color]];
+  const RV_BIG = [["고대 · 중세", 2, ""], ["근대 (르네상스시대~)", 4, "인본주의 사조"], ["현대 (20C~)", 1, "포스트모더니즘"]];
+  const RV_EV = [["476", "서로마제국 멸망", "중세 시작"], ["1453", "동로마제국 멸망", "중세 끝"], ["1600", "오페라의 시작", "바로크 시작"], ["1750", "J.S. 바흐 사망", "바로크 끝 · 고전주의 시작"], ["1827", "베토벤 사망", "고전주의 끝"]];
+  const RV_WK = [["2주차", ["medieval", "renaissance"]], ["2 · 3 · 4주차", ["baroque"]], ["5 · 6주차", ["classical"]], ["7 · 9 · 10 · 11주차", ["romantic"]], ["12주차", ["post"]]];
+  const RV_FEAT = ["baroque", "classical", "romantic", "post"];
+  const RV_TYPO = { berlioz: "Review엔 1809년생으로 잘못 적혀 있어요 (실제 1803 · 출생 순서는 같음)", brahms: "Review엔 1838년생으로 잘못 적혀 있어요 (실제 1833 · 출생 순서는 같음)" };
+  const ERA_NM = { medieval: "중세", renaissance: "르네상스", baroque: "바로크", classical: "고전주의", romantic: "낭만주의", post: "포스트낭만주의" };
+  const RV_ALL = RV_STEPS.flatMap(s => s.c || []);
+  const plain = s => String(s || "").replace(/\{\{|\}\}|==/g, "");
+  const kwOf = k => KEYWORDS.find(x => x.k === k || x.k.startsWith(k + " "));
+  const AKA_N = {}; COMPOSERS.forEach(c => c.aka.forEach(a => { const k = unq(a); AKA_N[k] = (AKA_N[k] || 0) + 1; }));
+  S.rv = LS.get("rv", { done: {}, at: 0 });
+
+  const rvSong = r => `<li>🎬 <b>${reqLine(r)}</b> <small class="muted">「${esc(r.film)}」 · 강의 [${esc(r.wk)}]</small> ${pbtn(r, "", "xs")}</li>`;
+  const rvCard = id => {
+    const c = COMP[id], n = NODE[id] || c, pieces = reqOf(id), typo = RV_TYPO[id], trap = c.trap && !(typo && /Review엔 생년/.test(c.trap)) ? c.trap : "";
+    return `<article class="rv-c" id="rv-${id}">
+      <div class="rv-ch">${ava(n, "sm")}<div><b class="rv-cn">${esc(c.n)}</b><small class="muted">${esc(c.en)}</small></div><a class="rv-more" href="#composers/${id}">노트 →</a></div>
+      <div class="rv-cm">${natb(c.nat, true)}<span class="rv-y"><span class="kc">${c.y[0]}–${c.y[1]}</span></span></div>
+      ${typo ? `<p class="rv-typo">⚠ ${esc(typo)}</p>` : ""}
+      ${c.aka.length ? `<p class="rv-aka">${c.aka.slice(0, 2).map(a => `“<span class="kc">${esc(unq(a))}</span>”`).join(" ")}</p>` : ""}
+      ${pieces.length ? `<ul class="rv-songs">${pieces.map(rvSong).join("")}</ul>` : ""}
+      ${trap ? `<p class="rv-trap">⚠ ${fmt(trap)}</p>` : ""}
+      <details class="rv-facts"><summary>강의 내용 더 보기 (${c.facts.length})</summary><ul>${c.facts.map(f => `<li>${fmt(f)}</li>`).join("")}</ul>${c.works.length ? `<p class="small">🎼 ${esc(c.works.join(" · "))}</p>` : ""}</details>
+    </article>`;
+  };
+  const rvKw = (name, extra) => { const k = kwOf(name); return `<div class="rv-kw"><b>${esc(name)}</b>${k ? `<p>${fmt(k.d)}</p>` : ""}${extra || ""}</div>`; };
+  const rvCs = st => `<div class="rv-cs">${st.c.map(rvCard).join("")}</div>`;
+
+  const RV_BODY = {
+    eras: () => `<div class="rv-tlw"><div class="rv-tl">
+        ${RV_BIG.map(([n, span, sub]) => `<div class="rv-big" style="grid-column:span ${span}"><b>${n}</b>${sub ? `<small>• <span class="kc">${sub}</span></small>` : ""}</div>`).join("")}
+        ${RV_TL.map(([n, per, col]) => `<div class="rv-era" style="--c:${col}"><b>${n}</b><span>${per ? `<span class="kc">${per}</span>` : "&nbsp;"}</span></div>`).join("")}
+      </div></div>
+      <h3>시대를 나누는 사건</h3>
+      <div class="tblwrap"><table class="tbl rv-ev"><thead><tr><th>연도</th><th>사건</th><th>의미</th></tr></thead><tbody>${RV_EV.map(([y, ev, m]) => `<tr><td><b>${y}</b></td><td><span class="kc">${ev}</span></td><td class="muted">${m}</td></tr>`).join("")}</tbody></table></div>
+      <p class="rv-mn">💡 바로크 = 오페라 시작(1600) ~ 바흐 사망(1750) · 고전주의 = 바흐 사망(1750) ~ 베토벤 사망(1827)</p>
+      <details class="rv-facts"><summary>시대 노트의 한 줄 설명 더 보기</summary><ul>${["medieval", "renaissance", "baroque", "classical", "romantic", "post"].map(e => `<li>${eb(e)} ${esc(ERA[e].bounds)}</li>`).join("")}</ul></details>`,
+    feat: () => `<div class="rv-feats">${RV_FEAT.map(e => { const E = ERA[e]; return `<div class="rv-feat" style="--c:${E.color}"><h3>${esc(E.name)} <small>${esc(E.period)}</small></h3><ol>${E.features.map(f => { const [h, ...d] = f.split(" — "); return `<li><b>${fmt(h)}</b>${d.length ? `<small>${fmt(d.join(" — "))}</small>` : ""}</li>`; }).join("")}</ol><p class="rv-mn">💡 ${fmt(E.tip)}</p></div>`; }).join("")}</div>`,
+    film: () => `<div class="tblwrap"><table class="tbl rv-wk"><thead><tr><th>주차</th><th>시대</th><th>그 시대 필수곡 (곡 · 작곡가 · 영화)</th></tr></thead><tbody>${RV_WK.map(([w, es]) => `<tr><td><b>${w}</b></td><td>${es.map(e => `<span class="kc">${ERA_NM[e]}</span><br><small class="muted">${esc(ERA[e].period)}</small>`).join("<br>")}</td><td><ul class="rv-songs">${REQ.filter(r => es.includes(r.era)).map(r => `<li><b>${reqLine(r)}</b> — ${r.c ? `<span class="kc">${esc(COMP[r.c].n)}</span>` : "작자 미상"} <small class="muted">🎬 「${esc(r.film)}」 · [${esc(r.wk)}]</small> ${pbtn(r, "", "xs")}</li>`).join("")}</ul></td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted">시험 범위 공지: 영화 내용(영화 소개 ~ OST)은 안 나와요 → 곡 ↔ 작곡가 연결만 확실히 외우면 돼요.</p>`,
+    bar: st => { const greg = REQ.find(r => r.id === "greg"); return `<h3>중세음악</h3><div class="rv-kws">${rvKw("그레고리안 성가", `<ol>${ERA.medieval.features.map(f => `<li>${fmt(f)}</li>`).join("")}</ol>${greg ? `<ul class="rv-songs">${rvSong(greg)}</ul>` : ""}`)}</div>
+      <h3>바로크음악</h3>${rvCs(st)}
+      <h3>이 슬라이드의 키워드</h3><div class="rv-kws">${["오르페우스 신화", "카스트라토", "쳄발로"].map(k => rvKw(k)).join("")}</div>`; },
+    cla: st => { const b = COMP.beethoven, pick = re => b.facts.filter(f => re.test(f)).map(f => `<li>${fmt(f)}</li>`).join(""), r1 = REQ.find(r => r.id === "moonlight"), r2 = REQ.find(r => r.id === "choral");
+      return `${rvCs(st)}<h3>이 슬라이드의 키워드</h3><div class="rv-kws">
+        ${rvKw("베토벤의 피아노 소나타", `<p>피아노 소나타 <span class="k">32</span>곡 — 8번 ‘<span class="k">비창</span>’(1799) · 14번 ‘<span class="k">월광</span>’(1801) · 23번 ‘<span class="k">열정</span>’(1805)</p><ul>${pick(/월광/)}<li>${fmt((kwOf("소나타 (장르)") || {}).d || "")}</li></ul>${r1 ? `<ul class="rv-songs">${rvSong(r1)}</ul>` : ""}`)}
+        ${rvKw("베토벤의 교향곡", `<p>교향곡 <span class="k">9</span>곡 — 3번 ‘<span class="k">영웅</span>’(1804) · 5번 ‘<span class="k">운명</span>’(1808) · 9번 ‘<span class="k">합창</span>’(1824)</p><ul>${pick(/영웅|운명|합창/)}<li>${fmt((kwOf("교향곡") || {}).d || "")}</li></ul>${r2 ? `<ul class="rv-songs">${rvSong(r2)}</ul>` : ""}`)}
+      </div>`; },
+    rom1: st => rvCs(st),
+    rom2: st => `${rvCs(st)}<h3>이 슬라이드의 키워드</h3><div class="rv-kws">${rvKw("오페라", `<ul>${["verdi", "wagner", "puccini"].map(id => `<li><b>${esc(COMP[id].n)}</b> <small class="muted">(${esc(COMP[id].nat)})</small> — ${esc(COMP[id].works.slice(0, 3).join(" · "))}</li>`).join("")}</ul>`)}${rvKw("벨칸토 오페라")}</div>`,
+    post: st => rvCs(st),
+    end: () => { const all = RV_ALL.map(id => COMP[id]);
+      return `<p class="small muted" style="margin-top:0">가리개(H)를 켜고 한 칸씩 눌러 보면서 외우세요. 이름을 누르면 그 단계로 가요.</p>
+      <div class="tblwrap"><table class="tbl rv-sum"><thead><tr><th>시대</th><th>음악가</th><th>국적</th><th>생몰</th></tr></thead><tbody>
+        <tr><td class="rv-g">중세</td><td><a href="#review/bar">그레고리안 성가</a></td><td colspan="2" class="muted"><span class="kc">작가 미상 · 라틴어</span></td></tr>
+        ${RV_STEPS.filter(s => s.c).map(s => s.c.map((id, k) => { const c = COMP[id]; return `<tr>${k === 0 ? `<td class="rv-g" rowspan="${s.c.length}">${esc(s.t)}</td>` : ""}<td><a href="#review/${s.id}">${esc(c.n)}</a></td><td><span class="kc">${esc(c.nat)}</span></td><td><span class="kc">${c.y[0]}–${c.y[1]}</span>${RV_TYPO[id] ? ' <small class="rv-typo" title="Review 표기 오류">⚠ Review 오기</small>' : ""}</td></tr>`; }).join("")).join("")}
+      </tbody></table></div>
+      <h3>나라별로 다시 묶기 <small class="muted">(시대 상관없이 나라별로 외우기)</small></h3>
+      <div class="rv-nat">${NAT_ORDER.filter(n => all.some(c => c.nat === n)).map(n => `<div class="rv-natg">${natb(n)}<span>${all.filter(c => c.nat === n).map(c => `<span class="kc">${esc(c.n)}</span>`).join(" · ")}</span></div>`).join("")}</div>`; }
+  };
+
+  /* 확인 문제 (보기 고르기) */
+  const mc = (q, a, pool, x) => ({ q, a, o: shuffle([a, ...shuffle([...new Set(pool)].filter(v => v !== a)).slice(0, 3)]), x: x || "" });
+  const namesPool = ids => { const l = ids.map(id => COMP[id].n); return l.length >= 4 ? l : l.concat(shuffle(RV_ALL.filter(id => !ids.includes(id))).slice(0, 4 - l.length).map(id => COMP[id].n)); };
+  const FEAT_ERAS = RV_FEAT.map(e => ERA_NM[e]), SONG_ERAS = ["바로크", "고전주의", "낭만주의", "포스트낭만주의"];
+  const RV_X = {
+    bar: () => { const ks = ["그레고리안 성가", "오르페우스 신화", "카스트라토", "쳄발로"]; return ks.map(k => mc(`“${esc(plain((kwOf(k) || {}).d))}” — 무엇일까요?`, k, ks)); },
+    cla: () => { const nick = ["비창", "월광", "열정", "영웅", "운명", "합창"]; return [
+      mc("베토벤 피아노 소나타 <b>8번</b>의 별명은?", "비창", nick), mc("베토벤 피아노 소나타 <b>14번</b>의 별명은?", "월광", nick), mc("베토벤 피아노 소나타 <b>23번</b>의 별명은?", "열정", nick),
+      mc("베토벤 교향곡 <b>3번</b>의 별명은?", "영웅", nick), mc("베토벤 교향곡 <b>5번</b>의 별명은?", "운명", nick), mc("베토벤 교향곡 <b>9번</b>의 별명은?", "합창", nick),
+      mc("베토벤이 남긴 <b>교향곡</b>은 모두 몇 곡?", "9곡", ["9곡", "32곡", "41곡", "100곡 이상"], "교향곡: 베토벤 9 · 모차르트 41 · 하이든 100+"),
+      mc("베토벤이 남긴 <b>피아노 소나타</b>는 모두 몇 곡?", "32곡", ["9곡", "32곡", "41곡", "100곡 이상"])]; }
+  };
+  const compGen = st => () => {
+    const cs = st.c.map(id => COMP[id]), pool = namesPool(st.c), qs = [];
+    cs.forEach(c => qs.push(mc(`<b>${esc(c.n)}</b>의 국적은? <small class="muted">(Review 표기)</small>`, c.nat, NAT_ORDER.slice(0, 9), c.trap && /국적|출생|귀화/.test(c.trap) ? esc(plain(c.trap)) : `${esc(c.n)} = ${esc(c.nat)} · ${c.y[0]}–${c.y[1]}`)));
+    cs.forEach(c => { const a = c.aka.map(unq).find(x => AKA_N[x] === 1); if (a) qs.push(mc(`“${esc(a)}” = 누구?`, c.n, pool)); });
+    REQ.filter(r => st.c.includes(r.c)).forEach(r => qs.push(mc(`‘${esc(r.t)}’ <small class="muted">(🎬 ${esc(r.film)})</small>의 작곡가는?`, COMP[r.c].n, pool)));
+    const yrs = {}; cs.forEach(c => { if (!yrs[c.y[0]]) yrs[c.y[0]] = c; });
+    const dist = Object.values(yrs);
+    if (dist.length >= 3) { const four = shuffle(dist).slice(0, 4), srt = four.slice().sort((a, b) => a.y[0] - b.y[0]); qs.push({ q: "이 중 <b>가장 먼저</b> 태어난 사람은?", a: srt[0].n, o: four.map(c => c.n), x: srt.map(c => `${esc(c.n)} ${c.y[0]}`).join(" → ") }); }
+    if (RV_X[st.id]) qs.push(...RV_X[st.id]());
+    return qs;
+  };
+  const RV_GEN = {
+    eras: () => [
+      ...RV_EV.map(([y, ev, m]) => mc(`<b>${y}년</b>에 일어난 일은?`, ev, RV_EV.map(e => e[1]), `${y} ${esc(ev)} → ${esc(m)}`)),
+      ...RV_TL.slice(1).map(([n, per]) => mc(`<b>${n}</b> 음악의 시기는?`, per, RV_TL.slice(1).map(t => t[1]))),
+      mc("‘<b>인본주의 사조</b>’와 함께 시작된 시기는?", "근대 (르네상스시대~)", RV_BIG.map(b => b[0])),
+      mc("‘<b>포스트모더니즘</b>’은 어느 시기?", "현대 (20C~)", RV_BIG.map(b => b[0]))],
+    feat: () => RV_FEAT.flatMap(e => ERA[e].features.map(f => { const [h, ...d] = f.split(" — "); return mc(`‘<b>${esc(plain(h))}</b>’ — 어느 시대의 특징?`, ERA_NM[e], FEAT_ERAS, d.length ? esc(plain(d.join(" — "))) : ""); })),
+    film: () => [
+      ...RV_WK.map(([w, es]) => mc(`<b>${w}</b>에 배운 시대는?`, es.map(e => ERA_NM[e]).join(" · "), RV_WK.map(r => r[1].map(e => ERA_NM[e]).join(" · ")))),
+      ...REQ.filter(r => r.c).map(r => mc(`‘${esc(r.t)}’ <small class="muted">(🎬 ${esc(r.film)})</small> — 어느 시대 곡?`, ERA_NM[r.era], SONG_ERAS, `${esc(COMP[r.c].n)} · 강의 [${esc(r.wk)}]`))]
+  };
+  RV_STEPS.forEach(s => { if (s.c) RV_GEN[s.id] = compGen(s); });
+  RV_GEN.end = () => RV_STEPS.filter(s => s.id !== "end").flatMap(s => RV_GEN[s.id]());
+  const RV_N = { eras: 6, film: 6, end: 12 };
+
+  function rvQuiz(box, gen, n) {
+    let list = [], got = 0, ans = 0;
+    const draw = () => {
+      list = shuffle(gen()).slice(0, n); got = 0; ans = 0;
+      box.innerHTML = `<div class="rvq-h"><h2>✅ 확인 문제</h2><span class="rvq-s" data-rvs>0 / ${list.length}</span><button class="btn ghost" data-rvnew>🔀 다른 문제</button></div>
+        <ol class="rvq">${list.map((q, i) => `<li data-i="${i}"><p>${q.q}</p><div class="rvo">${q.o.map((o, j) => `<button type="button" data-j="${j}">${esc(o)}</button>`).join("")}</div><p class="rvq-x">${q.x}</p></li>`).join("")}</ol>`;
+    };
+    box.addEventListener("click", e => {
+      if (e.target.closest("[data-rvnew]")) { draw(); return; }
+      const b = e.target.closest(".rvo button"); if (!b) return;
+      const li = b.closest("li"); if (li.classList.contains("done")) return;
+      const q = list[+li.dataset.i], ok = q.o[+b.dataset.j] === q.a;
+      li.classList.add("done", ok ? "ok" : "bad"); ans++; if (ok) got++;
+      $$(".rvo button", li).forEach(x => { if (q.o[+x.dataset.j] === q.a) x.classList.add("right"); });
+      if (!ok) b.classList.add("wrong");
+      $("[data-rvs]", box).textContent = `${got} / ${list.length}` + (ans === list.length ? (got === list.length ? " · 다 맞혔어요! 🎉" : " · 틀린 건 위 내용을 다시 보세요") : "");
+    });
+    draw();
+  }
+
+  /* 이 단계와 관련된 문제 은행 문제 */
+  const RV_RE = {
+    eras: /476|1453|서로마|동로마|인본주의|포스트모더니즘|시대 ?구분/,
+    feat: /조성의 확립|근대화성학|화성음악|호모포니|통주저음|바소 콘티누오|숫자저음|기악곡|오페라의 탄생|카메라타|크리스토포리|소나타 ?형식|순수 표현|실용적 예술|일회적|영구적|비르투오소|예술가곡|(^|[^가-힣])리트|댐퍼|표제음악|교향시|병존|무조|12음기법|퓨전|테크놀로지/,
+    bar: /그레고리안|네우마|오르페우스|카스트라토|쳄발로|하프시코드/
+  };
+  const qText = q => [q.q, q.exp || "", q.opts ? q.opts.join(" ") : "", typeof q.a === "string" ? q.a : ""].join(" ");
+  const rvItems = id => {
+    if (id === "end") { const m = new Map(); RV_STEPS.forEach(s => { if (s.id !== "end") rvItems(s.id).forEach(q => m.set(q.id, q)); }); return [...m.values()]; }
+    const st = RV_STEPS.find(s => s.id === id); if (!st) return [];
+    let l = st.c ? st.c.flatMap(cid => compItems(COMP[cid])) : [];
+    if (RV_RE[id]) l = l.concat(["ox", "short", "multi"].flatMap(t => Q[t].filter(q => RV_RE[id].test(qText(q)))));
+    return [...new Map(l.map(q => [q.id, q])).values()];
+  };
+
+  R.review = (p, sub) => {
+    let i = RV_STEPS.findIndex(s => s.id === sub);
+    if (i < 0) i = Math.min(S.rv.at || 0, RV_STEPS.length - 1);
+    S.rv.at = i; save("rv");
+    const st = RV_STEPS[i], prev = RV_STEPS[i - 1], next = RV_STEPS[i + 1], its = rvItems(st.id);
+    const bank = its.length
+      ? `<div class="rv-bank"><span>📝 이 부분과 관련된 기출·예상 문제 <b>${its.length}</b>개</span><span class="rv-bb">${its.length > 20 ? `<button class="btn ghost" data-go="quiz/rev/${st.id}.20">20문제만</button>` : ""}<button class="btn" data-go="quiz/rev/${st.id}">${its.length > 20 ? "전부 풀기" : "풀기"} ▶</button></span></div>`
+      : `<div class="rv-bank"><span>🎬 곡 ↔ 작곡가 연결은 전용 퀴즈로 연습하세요</span><span class="rv-bb"><button class="btn" data-go="quiz/song">필수 23곡 → 작곡가 ▶</button></span></div>`;
+    p.innerHTML = `${pagehead("Review 따라가기", "14주차 Review PPT(교수님 정리본) 순서 그대로 · PPT에 나온 것만 모았어요")}
+      <nav class="rv-steps" aria-label="Review 단계">${RV_STEPS.map((s, k) => `<a href="#review/${s.id}" class="rv-st${k === i ? " on" : ""}${S.rv.done[s.id] ? " done" : ""}"${k === i ? ' aria-current="step"' : ""}><i>${S.rv.done[s.id] && k !== i ? "✓" : k + 1}</i>${esc(s.t)}</a>`).join("")}</nav>
+      <p class="rv-tip">🟥 <button class="linkbtn" id="rvcover">가리개${S.set.cover ? " 끄기" : " 켜기"}</button> — 나라·연도·핵심어가 가려져요. 눌러서 하나씩 확인 · ← → 키로 단계 이동</p>
+      <section class="card rv-sec"><span class="rv-slide">PPT · ${esc(st.slide)}</span><h2>${i + 1}. ${esc(st.t)}</h2>${RV_BODY[st.id](st)}</section>
+      <section class="card rv-check"><div id="rvq"></div>${bank}</section>
+      <div class="rv-nav">${prev ? `<a class="btn ghost" href="#review/${prev.id}">← ${esc(prev.t)}</a>` : "<span></span>"}<button class="btn" id="rvdone">${next ? `다 봤어요 ✓ 다음: ${esc(next.t)} →` : "다 봤어요 ✓ 처음으로"}</button></div>`;
+    rvQuiz($("#rvq"), RV_GEN[st.id], RV_N[st.id] || 8);
+    $("#rvcover").onclick = () => { toggleSet("cover"); $("#rvcover").textContent = S.set.cover ? "가리개 끄기" : "가리개 켜기"; };
+    $("#rvdone").onclick = () => { S.rv.done[st.id] = 1; save("rv"); go(`review/${(next || RV_STEPS[0]).id}`); };
+    const on = $(".rv-st.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
+    keyH = (e, typing) => {
+      if (typing) return false;
+      if (e.key === "ArrowLeft" && prev) { go(`review/${prev.id}`); return true; }
+      if (e.key === "ArrowRight" && next) { go(`review/${next.id}`); return true; }
+      return false;
+    };
+  };
 
   /* ═════════ 플래시카드 ═════════ */
   const DECKS = {
