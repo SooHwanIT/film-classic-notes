@@ -133,16 +133,22 @@
 
   /* ───────── 탭 · 이동 ───────── */
   const TABS = [
-    ["home", "홈", "#f6c445"], ["eras", "시대 노트", "#f0b07f"], ["composers", "음악가 노트", "#ec8b6f"], ["map", "음악가 맵", "#e9a96a"],
-    ["nations", "나라·출생순", "#d29bb0"], ["keywords", "키워드 일람", "#8fd3cf"], ["compare", "비교·함정", "#5ec0b1"],
-    ["eta", "에타 기출", "#aab5f7"], ["quiz", "문제 풀기", "#9ccc78"], ["flash", "플래시카드", "#f5bcd9"], ["play", "▶ 자동 카드", "#b9a6ee"], ["essay", "서술형(참고)", "#d5c3a5"]
+    ["home", "홈", "#ffd86b", "🏠"], ["eras", "시대 노트", "#ffbf8a", "📜"], ["composers", "음악가 노트", "#ffa3bd", "🎻"], ["map", "음악가 맵", "#f8ade0", "🗺️"],
+    ["nations", "나라·출생순", "#dcb8ff", "🌍"], ["keywords", "키워드 일람", "#bcc6ff", "🔑"], ["compare", "비교·함정", "#a3d8ff", "⚖️"],
+    ["eta", "에타 기출", "#94e2d5", "💬"], ["quiz", "문제 풀기", "#abe5a3", "✏️"], ["flash", "플래시카드", "#dcee93", "🃏"], ["play", "자동 카드", "#c9b6ff", "▶"], ["essay", "서술형(참고)", "#ffcfae", "🖋️"]
   ];
+  /* 귀여운 음표 친구 (홈 인사 · 상단 로고) */
+  const MASCOT = `<svg class="masc" viewBox="0 0 48 48" aria-hidden="true"><path d="M30 7v24" stroke="#4b3a57" stroke-width="3.4" stroke-linecap="round"/><path d="M30 5.6c6.5 1.6 11.5 5 11.5 12.4c-3-4.2-7.2-5.6-11.5-5.6z" fill="#ff8fb8" stroke="#4b3a57" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="20.5" cy="32.5" rx="13.5" ry="11.5" fill="#fff" stroke="#4b3a57" stroke-width="3"/><circle cx="15.6" cy="31.4" r="2" fill="#4b3a57"/><circle cx="25.4" cy="31.4" r="2" fill="#4b3a57"/><path d="M18.4 35.4q2.1 2.1 4.2 0" stroke="#4b3a57" stroke-width="1.9" fill="none" stroke-linecap="round"/><ellipse cx="12.4" cy="35.6" rx="2.6" ry="1.6" fill="#ff9cc0"/><ellipse cx="28.6" cy="35.6" rx="2.6" ry="1.6" fill="#ff9cc0"/></svg>`;
+  const CHEERS = ["오늘도 한 곡씩 외워 볼까요? ♪", "가리개를 켜고 빨간 글씨 맞히기, 어때요?", "헷갈리는 건 ★ 눌러 두면 나중에 모아 볼 수 있어요!", "자동 카드 틀어 두고 누워서 들어도 공부예요 🎧", "나라부터 잡으면 작곡가가 쉽게 외워져요 🌍", "조금씩 자주 보는 게 제일 오래 남아요 ✨", "틀린 문제는 오답노트에 모여 있어요. 한 번 더 풀어 봐요!", "듣고 맞히기로 귀도 같이 공부해요 🎶"];
+  const greet = () => { const h = new Date().getHours(); return h < 5 ? "늦게까지 공부하네요!" : h < 11 ? "좋은 아침이에요!" : h < 18 ? "안녕하세요!" : "오늘도 수고했어요!"; };
+  let cheerI = Math.floor(Math.random() * CHEERS.length);
+  const cheerHtml = () => { const d = dday(); return `<div class="cheer" role="button" tabindex="0" title="눌러 보세요">${MASCOT}<p class="cheer-b"><b>${greet()}</b> ${d && /^D-\d/.test(d) ? `시험까지 <span class="cheer-d">${d}</span> · ` : ""}<span class="cheer-t">${CHEERS[cheerI]}</span></p></div>`; };
   const R = {};
   let cur = "home", keyH = null, mockTimer = null;
 
   function renderTabs() {
     const wn = Object.keys(S.wrong).length;
-    $("#tabs").innerHTML = TABS.map(([id, name, color]) => `<a href="#${id}" class="tab ${id === cur ? "on" : ""}" style="--c:${color}">${name}${id === "quiz" && wn ? ` <i class="dot" title="오답노트">${wn}</i>` : ""}</a>`).join("");
+    $("#tabs").innerHTML = TABS.map(([id, name, color, ic]) => `<a href="#${id}" class="tab ${id === cur ? "on" : ""}" style="--c:${color}"><i class="ti" aria-hidden="true">${ic}</i>${name}${id === "quiz" && wn ? ` <i class="dot" title="오답노트">${wn}</i>` : ""}</a>`).join("");
   }
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#/, "")) || "home";
@@ -207,6 +213,7 @@
     const routeGo = t => ({ ox: "quiz/ox", short: "quiz/short", multi: "quiz/multi", mock: "quiz/mock", wrong: "quiz/wrong" }[t] || t);
     const td = S.days[ymd()] || [0, 0], yd = S.days[ymd(dayOff(1))] || [0, 0], bmN = bmCount();
     p.innerHTML = `${pagehead("기말고사 한눈에 보기", "영화 속으로 들어간 클래식음악 (김상림 교수) · 에타 시험정보 캡처 16장 + 14주차 Review 노트 취합")}
+    ${cheerHtml()}
     ${resumeCard(true)}
     <section class="card notice tape"><h2>📢 기말고사 공지 <small>교수님 공지 내용</small></h2>
       <div class="nrow"><span class="nbig">🗓 ${esc(N.when)}</span><span class="nbig">📍 ${esc(N.where)}</span><span class="nbig dd" id="ddayNotice">${dday()}</span></div>
@@ -252,8 +259,8 @@
       <section class="card"><h2>💡 공부 요령 <small>선배 후기 정리</small></h2><ul>${EXAM.tips.map(t => `<li>${fmt(t)}</li>`).join("")}</ul></section>
       <section class="card"><h2>📊 내 진도</h2>
         <div class="dday-row"><label>시험 날짜 <input type="date" id="examDate" value="${esc(S.set.exam || N.date)}"></label><span class="dday" id="ddayHome">${dday() || ""}</span></div>
-        <div class="prog"><span>맞혀 본 문제</span><div class="pbar"><i style="width:${done / tot * 100}%"></i></div><span class="pv">${done} / ${tot}</span></div>
-        <div class="prog"><span>공부 순서</span><div class="pbar"><i style="width:${routeDone / ROUTE.length * 100}%"></i></div><span class="pv">${routeDone} / ${ROUTE.length}</span></div>
+        <div class="prog"><span>맞혀 본 문제</span><div class="pbar"><i style="width:${done / tot * 100}%"></i></div><span class="pgv">${done} / ${tot}</span></div>
+        <div class="prog"><span>공부 순서</span><div class="pbar"><i style="width:${routeDone / ROUTE.length * 100}%"></i></div><span class="pgv">${routeDone} / ${ROUTE.length}</span></div>
         <p>❌ 오답노트 <b>${wrongN}</b>문제 · ★ 별표 <b>${starN}</b>개 · 📝 모의고사 <b>${S.hist.length}</b>회${S.hist.length ? ` (최근 ${S.hist[S.hist.length - 1].s}점)` : ""}</p>
         <p>📅 오늘 <b>${td[0]}</b>문제 (맞힘 ${td[1]}) · 어제 <b>${yd[0]}</b>문제 · 🔖 북마크 <b>${bmN}</b>개</p>
         <p class="small muted">기록은 이 브라우저에 자동 저장돼서 창을 닫거나 컴퓨터를 꺼도 남아요. <a href="#quiz/log">풀이 기록 · 백업</a></p>
@@ -1907,7 +1914,7 @@
   }
 
   function showStats(area) {
-    const row = (label, a, b, rate) => `<div class="prog"><span>${label}</span><div class="pbar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span class="pv">${rate ? (b ? `${Math.round(a / b * 100)}% <small>(${a}/${b})</small>` : "—") : `${a} / ${b}`}</span></div>`;
+    const row = (label, a, b, rate) => `<div class="prog"><span>${label}</span><div class="pbar"><i style="width:${b ? a / b * 100 : 0}%"></i></div><span class="pgv">${rate ? (b ? `${Math.round(a / b * 100)}% <small>(${a}/${b})</small>` : "—") : `${a} / ${b}`}</span></div>`;
     const by = t => Object.keys(S.done).filter(k => k.indexOf(t + ":") === 0 && QBYID(k)).length;
     const tk = Object.keys(TOPICS).map(t => [t, S.tstat[t] || [0, 0]]);
     const weak = tk.filter(x => x[1][1] >= 5).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1])[0];
@@ -2312,6 +2319,15 @@
     p.querySelector(".pv-tiles").addEventListener("click", e => { const b = e.target.closest("[data-nat]"); if (b && !b.disabled) playStart(b.dataset.nat); });
   };
 
+  /* 홈 음표 친구: 누르면 폴짝 뛰고 다른 말을 해요 */
+  const cheerHop = c => {
+    cheerI = (cheerI + 1 + Math.floor(Math.random() * (CHEERS.length - 1))) % CHEERS.length;
+    const t = c.querySelector(".cheer-t"); if (t) t.textContent = CHEERS[cheerI];
+    c.classList.remove("hop"); void c.offsetWidth; c.classList.add("hop");
+    clearTimeout(c._hop); c._hop = setTimeout(() => c.classList.remove("hop"), 600);
+  };
+  document.addEventListener("click", e => { const c = e.target.closest && e.target.closest(".cheer"); if (c) cheerHop(c); });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("cheer")) { e.preventDefault(); cheerHop(e.target); } });
   document.addEventListener("keydown", e => {
     const tg = e.target;
     const typing = tg.matches && tg.matches("textarea, select, input:not([type]), input[type=text], input[type=search], input[type=date]");
