@@ -1129,6 +1129,13 @@ body:not(.night) .pv-trap{color:#b4232a;background:#fff0f0;border:1px solid #f6c
   .cd-main h1{font-size:1.8rem}
   .card{padding:16px 16px}
 }
+
+/* 국적 맞히기: 답하기 전에는 나라 색(사진 테두리 · 띠 · 나라 이름표)도 가림 */
+.ava.nc{--rc:var(--muted)!important}
+body.cover .cg:has(.nat .kc:not(.show)),body.cover .cg:has(.nat .kc:not(.show)) .ava,
+body.cover .cd:has(.cd-kick .nat .kc:not(.show)),body.cover .cd:has(.cd-kick .nat .kc:not(.show)) .ava,
+.cd.mem:has(.cd-kick .nat .kc:not(.show)),.cd.mem:has(.cd-kick .nat .kc:not(.show)) .ava{--rc:var(--muted)!important}
+body.cover .nat:has(.kc:not(.show)){background:var(--sheet)}
 /* ═════════ 공부 앱 테마 끝 ═════════ */
 @media print{
   .topbar,.tabs,.rings,.filters,.jumpbar,.modetabs,.quick,.memo,.starbtn,.bmbtn,.resume,.savewarn,.tbar,.btn,.toast,.eraline,#aplayer,.pbtn{display:none!important}
@@ -1165,9 +1172,9 @@ body:not(.night) .pv-trap{color:#b4232a;background:#fff0f0;border:1px solid #f6c
   <nav class="tabs" id="tabs" aria-label="노트 목차"></nav>
 </div>
 <div id="toast" class="toast" role="status"></div>
-<script src="data.js?v=mxhwa7ha"></script>
-<script src="quiz.js?v=mxhwa7ha"></script>
-<script src="atlas.js?v=mxhwa7ha"></script>
-<script src="app.js?v=mxhwa7ha"></script>
+<script src="data.js?v=mxhwm27x"></script>
+<script src="quiz.js?v=mxhwm27x"></script>
+<script src="atlas.js?v=mxhwm27x"></script>
+<script src="app.js?v=mxhwm27x"></script>
 </body>
 </html>

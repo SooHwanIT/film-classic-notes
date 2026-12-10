@@ -1392,13 +1392,14 @@
       if (qi >= queue.length) { end(); return; }
       const c = queue[qi], n = NODE[c.id];
       q.innerHTML = `<div class="rq-prog"><span>${Math.min(qi + 1, queue.length)} / ${queue.length}</span><span>첫 번에 맞힘 <b>${first}</b></span></div>
-        <div class="rq-who">${ava(n, "lg")}<div><h2>${esc(c.n)}</h2><p class="muted">${esc(c.en)}</p><p>${eb(c.era)} <span class="muted">${c.y[0]}–${c.y[1]}</span></p></div></div>
+        <div class="rq-who">${ava(n, "lg nc")}<div><h2>${esc(c.n)}</h2><p class="muted">${esc(c.en)}</p><p>${eb(c.era)} <span class="muted">${c.y[0]}–${c.y[1]}</span></p></div></div>
         <p class="rq-ask">어느 나라 음악가일까요? <small class="muted">지도에서 나라를 누르세요</small></p><div class="rq-fb" id="rqfb"></div>`;
     }
     function pick(r) {
       if (waiting || qi >= queue.length) return;
       const c = queue[qi], ans = regOf(c), ok = r === ans, again = tried.has(c.id);
       tried.add(c.id); waiting = true;
+      const av = $(".rq-who .ava", q); if (av) av.classList.remove("nc");   // 답한 뒤에만 나라 색을 보여 줌
       if (ok && !again) first++;
       if (!ok) { if (!again) { missed.push(c); queue.push(c); } }
       reqStat("r", c.id, ok);
