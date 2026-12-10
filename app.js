@@ -137,12 +137,11 @@
     ["nations", "나라·출생순", "#dcb8ff", "🌍"], ["keywords", "키워드 일람", "#bcc6ff", "🔑"], ["compare", "비교·함정", "#a3d8ff", "⚖️"],
     ["eta", "에타 기출", "#94e2d5", "💬"], ["quiz", "문제 풀기", "#abe5a3", "✏️"], ["flash", "플래시카드", "#dcee93", "🃏"], ["play", "자동 카드", "#c9b6ff", "▶"], ["essay", "서술형(참고)", "#ffcfae", "🖋️"]
   ];
-  /* 귀여운 음표 친구 (홈 인사 · 상단 로고) */
-  const MASCOT = `<svg class="masc" viewBox="0 0 48 48" aria-hidden="true"><path d="M30 7v24" stroke="#4b3a57" stroke-width="3.4" stroke-linecap="round"/><path d="M30 5.6c6.5 1.6 11.5 5 11.5 12.4c-3-4.2-7.2-5.6-11.5-5.6z" fill="#ff8fb8" stroke="#4b3a57" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="20.5" cy="32.5" rx="13.5" ry="11.5" fill="#fff" stroke="#4b3a57" stroke-width="3"/><circle cx="15.6" cy="31.4" r="2" fill="#4b3a57"/><circle cx="25.4" cy="31.4" r="2" fill="#4b3a57"/><path d="M18.4 35.4q2.1 2.1 4.2 0" stroke="#4b3a57" stroke-width="1.9" fill="none" stroke-linecap="round"/><ellipse cx="12.4" cy="35.6" rx="2.6" ry="1.6" fill="#ff9cc0"/><ellipse cx="28.6" cy="35.6" rx="2.6" ry="1.6" fill="#ff9cc0"/></svg>`;
+  /* 홈 첫 줄 안내 (누르면 다른 공부 팁) */
   const CHEERS = ["오늘도 한 곡씩 외워 볼까요? ♪", "가리개를 켜고 빨간 글씨 맞히기, 어때요?", "헷갈리는 건 ★ 눌러 두면 나중에 모아 볼 수 있어요!", "자동 카드 틀어 두고 누워서 들어도 공부예요 🎧", "나라부터 잡으면 작곡가가 쉽게 외워져요 🌍", "조금씩 자주 보는 게 제일 오래 남아요 ✨", "틀린 문제는 오답노트에 모여 있어요. 한 번 더 풀어 봐요!", "듣고 맞히기로 귀도 같이 공부해요 🎶"];
   const greet = () => { const h = new Date().getHours(); return h < 5 ? "늦게까지 공부하네요!" : h < 11 ? "좋은 아침이에요!" : h < 18 ? "안녕하세요!" : "오늘도 수고했어요!"; };
   let cheerI = Math.floor(Math.random() * CHEERS.length);
-  const cheerHtml = () => { const d = dday(); return `<div class="cheer" role="button" tabindex="0" title="눌러 보세요">${MASCOT}<p class="cheer-b"><b>${greet()}</b> ${d && /^D-\d/.test(d) ? `시험까지 <span class="cheer-d">${d}</span> · ` : ""}<span class="cheer-t">${CHEERS[cheerI]}</span></p></div>`; };
+  const cheerHtml = () => { const d = dday(); return `<div class="cheer" role="button" tabindex="0" title="눌러서 다른 팁 보기"><p class="cheer-b"><b>${greet()}</b> ${d && /^D-\d/.test(d) ? `시험까지 <span class="cheer-d">${d}</span> · ` : ""}<span class="cheer-t">${CHEERS[cheerI]}</span></p></div>`; };
   const R = {};
   let cur = "home", keyH = null, mockTimer = null;
 
